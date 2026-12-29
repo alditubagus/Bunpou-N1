@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0f1115">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Bunpou N1">
+<title>Bunpou · JLPT N1</title>
+<style>
+:root{color-scheme:dark;--bg:#0f1115;--card:#171a21;--line:#2a2f3a;--tx:#eef0f4;--mut:#8b93a3;--ac:#5b9dff;--ok:#2fbf71;--warn:#e0a84f}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;min-height:100vh;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+.wrap{max-width:760px;margin:0 auto;padding:14px 16px 40px}
+.title{font-size:22px;font-weight:700;margin:4px 0 12px}
+.tabs{display:flex;gap:8px;margin-bottom:12px}
+.tab{background:var(--card);border:1px solid var(--line);color:var(--tx);border-radius:10px;padding:9px 14px;font-size:15px;cursor:pointer;font-family:inherit}
+.tab.on{color:var(--ac);border-color:var(--ac)}
+.bar{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;font-size:16px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;cursor:pointer}
+.bar.open{border-color:var(--ac)}
+.list{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px;margin:-6px 0 14px;max-height:55vh;overflow:auto}
+.item{padding:9px 12px;border-radius:8px;cursor:pointer;font-size:15px;display:flex;justify-content:space-between}
+.item:hover{background:#1f2430}
+.item.cur{color:var(--ac)}
+.item .ok{color:var(--ok)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;min-height:280px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;text-align:center;padding:22px 18px;margin-top:10px;user-select:none;touch-action:pan-y}
+.pos{color:var(--mut);font-size:14px;margin-bottom:12px}
+.judul{font-size:38px;line-height:1.5;font-weight:600}
+.ar{font-size:18px;margin-top:14px;line-height:1.6;color:var(--tx)}
+.ex{margin-top:16px;width:100%;text-align:left;font-size:17px;line-height:1.7;border-top:1px solid var(--line);padding-top:12px}
+.ex .jp{font-size:17px}
+.ex .terj{color:var(--mut);font-size:14px;margin-top:2px}
+.warn{color:var(--warn);font-size:13px;margin-top:12px}
+.btns{display:flex;justify-content:center;flex-wrap:wrap;gap:10px;margin-top:16px}
+.btn{background:var(--card);border:1px solid var(--line);color:var(--tx);border-radius:10px;padding:12px 16px;font-size:16px;cursor:pointer;font-family:inherit}
+.btn.ok{color:var(--ok);border-color:var(--ok)}
+.hint{color:var(--mut);font-size:13px;text-align:center;margin-top:10px}
+rt{font-size:.5em;color:var(--mut)}
+</style></head><body>
+<div class="wrap">
+  <div class="title">Bunpou · JLPT N1</div>
+  <div class="tabs"><button class="tab on">Hafalan</button></div>
+  <div id="app"></div>
+</div>
+<script src="bunpou.js"></script>
+<script>
+let D=[];           // data bunpou
+let cur=0, show=false, open=false;
+let done={};        // {no:true} — localStorage
+try{done=JSON.parse(localStorage.getItem('bunpou-n1-hafal')||'{}')}catch(e){}
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function rubyHtml(s){return esc(s).replace(/\{([^|}]*)\|([^}]*)\}/g,(m,k,r)=>`<ruby>${k}<rt>${r}</rt></ruby>`)}
+function render(){
+  const b=D[cur];
+  const list=open?`<div class="list">${D.map((x,i)=>`<div class="item ${i===cur?'cur':''}" data-act="pick" data-i="${i}"><span>${i+1}. ${esc(x.judul_teks)}</span>${done[x.no]?'<span class="ok">✓</span>':''}</div>`).join('')}</div>`:'';
+  const exHtml=b.contoh.length?b.contoh.map(c=>`<div class="ex"><div class="jp">${rubyHtml(c.jp)}</div><div class="terj">${c.terj?esc(c.terj):'(terjemahan menyusul)'}</div></div>`).join(''):'<div class="warn">Contoh untuk bunpou ini sedang dicek ulang.</div>';
+  document.getElementById('app').innerHTML=`
+  <div class="bar ${open?'open':''}" data-act="toggle"><span>Bunpou ${cur+1} dari ${D.length}</span><span>${open?'▲':'▼'}</span></div>${list}
+  <div class="card" id="card">
+    <div class="pos">Bunpou ${b.no}</div>
+    <div class="judul">${rubyHtml(b.judul)}</div>
+    ${show?`<div class="ar">${esc(b.arti)}</div>${exHtml}`:'<div class="hint">ketuk Tampilkan untuk melihat arti dan contoh</div>'}
+  </div>
+  <div class="btns">
+    <button class="btn" data-act="prev">← Sebelumnya</button>
+    <button class="btn" data-act="reveal">${show?'Sembunyikan':'Tampilkan'}</button>
+    <button class="btn" data-act="next">Berikutnya →</button>
+  </div>
+  <div class="btns"><button class="btn ${done[b.no]?'ok':''}" data-act="hafal">${done[b.no]?'✓ Sudah hafal':'Tandai sudah hafal'}</button></div>`;
+  bindSwipe();
+}
+function go(d){cur=(cur+d+D.length)%D.length;show=false;render()}
+function bindSwipe(){
+  const el=document.getElementById('card'); let sx=null;
+  el.ontouchstart=e=>{sx=e.touches[0].clientX};
+  el.ontouchend=e=>{if(sx===null)return;const dx=e.changedTouches[0].clientX-sx;sx=null;if(Math.abs(dx)>40)go(dx<0?1:-1)};
+}
+document.addEventListener('click',e=>{
+  const el=e.target.closest('[data-act]'); if(!el)return;
+  const a=el.dataset.act;
+  if(a==='toggle'){open=!open;render()}
+  else if(a==='pick'){cur=+el.dataset.i;show=false;open=false;render()}
+  else if(a==='prev')go(-1);
+  else if(a==='next')go(1);
+  else if(a==='reveal'){show=!show;render()}
+  else if(a==='hafal'){const no=D[cur].no;if(done[no])delete done[no];else done[no]=true;localStorage.setItem('bunpou-n1-hafal',JSON.stringify(done));render()}
+});
+D=(BUNPOU_DATA.bunpou||[]).map(x=>({...x}));
+if(!D.length){document.getElementById('app').innerHTML='<div class="hint">Data bunpou belum tersedia.</div>'}
+else render();
+if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+</script></body></html>
